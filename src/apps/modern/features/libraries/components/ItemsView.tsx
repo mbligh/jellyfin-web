@@ -116,6 +116,11 @@ const ItemsView: FC = () => {
             serverId: __legacyApiClient__?.serverId()
         };
 
+        if (viewType === LibraryTab.Episodes) {
+            cardOptions.showDurationBadge = libraryViewSettings.ShowDuration;
+            cardOptions.compactEpisodeCaptions = libraryViewSettings.CompactEpisodeCaptions;
+        }
+
         if (
             viewType === LibraryTab.Songs
             || viewType === LibraryTab.Albums
@@ -150,6 +155,8 @@ const ItemsView: FC = () => {
         libraryViewSettings.ShowTitle,
         libraryViewSettings.ImageType,
         libraryViewSettings.ShowYear,
+        libraryViewSettings.ShowDuration,
+        libraryViewSettings.CompactEpisodeCaptions,
         libraryViewSettings.CardLayout,
         collectionType,
         allViewsQueryKey,

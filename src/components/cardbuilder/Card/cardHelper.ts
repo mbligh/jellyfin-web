@@ -15,6 +15,7 @@ import { getDataAttributes } from 'utils/items';
 import { ItemKind } from 'types/base/models/item-kind';
 import { ItemMediaKind } from 'types/base/models/item-media-kind';
 import { ensureArray } from 'utils/array';
+import { getCompactEpisodeCaption } from './episodePresentation';
 
 import type { NullableNumber, NullableString } from 'types/base/common/shared/types';
 import type { ItemDto } from 'types/base/models/item-dto';
@@ -668,6 +669,22 @@ export function getCardTextLines({
     cardOptions,
     imgUrl
 }: TextLinesOpts) {
+    if (cardOptions.compactEpisodeCaptions && item.Type === ItemKind.Episode && isOuterFooter && !overlayText && cardOptions.showTitle) {
+        const { title, date } = getCompactEpisodeCaption(item.Name, item.PremiereDate);
+        const seriesLabel = [item.SeriesName, date].filter(Boolean).join(' ');
+        const seriesLine = item.SeriesId && item.SeriesName
+            ? getTextActionButton({
+                Id: item.SeriesId,
+                ServerId: item.ServerId || cardOptions.serverId,
+                Name: item.SeriesName,
+                Type: ItemKind.Series,
+                IsFolder: true
+            }, seriesLabel)
+            : { title: seriesLabel };
+
+        return { textLines: [seriesLine, getTextActionButton(item, title, item.ServerId || cardOptions.serverId)] };
+    }
+
     const showTitle = shouldShowTitle(cardOptions.showTitle, item.Type);
     const showOtherText = shouldShowOtherText(isOuterFooter, overlayText);
     const serverId = item.ServerId || cardOptions.serverId;

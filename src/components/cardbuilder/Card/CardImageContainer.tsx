@@ -2,6 +2,8 @@ import React, { type FC } from 'react';
 import Box from '@mui/material/Box';
 import classNames from 'classnames';
 import useIndicator from 'components/indicators/useIndicator';
+import layoutManager from 'components/layoutManager';
+import { formatEpisodeDuration } from './episodePresentation';
 import RefreshIndicator from 'elements/emby-itemrefreshindicator/RefreshIndicator';
 import Media from '../../common/Media';
 import CardInnerFooter from './CardInnerFooter';
@@ -30,6 +32,9 @@ const CardImageContainer: FC<CardImageContainerProps> = ({
     forceName
 }) => {
     const indicator = useIndicator(item);
+    const duration = cardOptions.showDurationBadge && item.Type === ItemKind.Episode
+        ? formatEpisodeDuration(item.RunTimeTicks)
+        : '';
     const cardImageClass = classNames(
         'cardImageContainer',
         { coveredImage: coveredImage },
@@ -62,6 +67,12 @@ const CardImageContainer: FC<CardImageContainerProps> = ({
             )}
 
             <Media item={item} imgUrl={imgUrl} blurhash={blurhash} imageType={cardOptions.imageType} />
+
+            {duration && (
+                <span className={classNames('cardDurationBadge', { 'cardDurationBadge-mobile': layoutManager.mobile })}>
+                    {duration}
+                </span>
+            )}
 
             {overlayText && (
                 <CardInnerFooter

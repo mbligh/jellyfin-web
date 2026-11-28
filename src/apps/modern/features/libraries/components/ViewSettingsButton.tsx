@@ -217,6 +217,36 @@ const ViewSettingsButton: FC<ViewSettingsButtonProps> = ({
                                     label={globalize.translate('ShowTitle')}
                                 />
                             </MenuItem>
+                            {viewType === LibraryTab.Episodes && (
+                                <>
+                                    <MenuItem>
+                                        <FormControlLabel
+                                            control={
+                                                <Switch
+                                                    size='small'
+                                                    checked={!!libraryViewSettings.ShowDuration}
+                                                    onChange={handleChange}
+                                                    name='ShowDuration'
+                                                />
+                                            }
+                                            label={globalize.translate('ShowEpisodeDuration')}
+                                        />
+                                    </MenuItem>
+                                    <MenuItem>
+                                        <FormControlLabel
+                                            control={
+                                                <Switch
+                                                    size='small'
+                                                    checked={!!libraryViewSettings.CompactEpisodeCaptions}
+                                                    onChange={handleChange}
+                                                    name='CompactEpisodeCaptions'
+                                                />
+                                            }
+                                            label={globalize.translate('CompactEpisodeCaptions')}
+                                        />
+                                    </MenuItem>
+                                </>
+                            )}
                             {isImageTypeVisible && (
                                 <MenuItem>
                                     <FormControlLabel

@@ -24,6 +24,8 @@ across its media library while retaining the existing episode-image option:
   playback by default, with a per-user opt-in under Playback settings.
 - Honor each user's server-stored default landing screen for each library,
   including after browser storage is cleared or on another device.
+- Offer per-library Episodes grid options for a thumbnail duration badge and
+  compact captions (channel plus publish date, then clean video title).
 - Keep the rest of Jellyfin Web unchanged and preserve existing settings.
 
 ## Implementation
@@ -50,6 +52,11 @@ across its media library while retaining the existing episode-image option:
 - Read the landing preference through the server-aware `userSettings.get`
   in modern library routing, matching the Home settings page. Keep explicit
   URL tab selections and built-in fallback tabs unchanged.
+- Store `ShowDuration` and `CompactEpisodeCaptions` with existing modern
+  per-library view preferences. Format duration as m:ss or h:mm:ss; hide the
+  badge while desktop hover controls are visible and keep mobile controls clear.
+  Parse only a leading YYYY-MM-DD title prefix (optionally preceded by a
+  season/episode code); fall back to PremiereDate and never mutate metadata.
 - Node.js 24, npm 11+, `npm ci`, `npm run build:check`, and
   `npm run build:production` are only required to build the frontend.
   There are no Node/npm runtime dependencies.

@@ -847,6 +847,30 @@ button::-moz-focus-inner {
     border-bottom-right-radius: 0;
 }
 
+.cardDurationBadge {
+    position: absolute;
+    right: 0.35em;
+    bottom: 0.35em;
+    z-index: 1;
+    padding: 0.15em 0.4em;
+    border-radius: 0.2em;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.85);
+    font-size: 85%;
+    font-weight: 600;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.cardDurationBadge-mobile {
+    bottom: 2.8em;
+}
+
+.card-hoverable:focus-within .cardDurationBadge,
+.card-hoverable:hover .cardDurationBadge {
+    visibility: hidden;
+}
+
 .cardOverlayButton-hover {
     opacity: 0;
     transition: 0.2s;

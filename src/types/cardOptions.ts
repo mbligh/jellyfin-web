@@ -73,6 +73,8 @@ export interface CardOptions {
     showProgressBar?: boolean;
     showPremiereDate?: boolean;
     showRuntime?: boolean;
+    showDurationBadge?: boolean;
+    compactEpisodeCaptions?: boolean;
     showSeriesTimerTime?: boolean;
     showSeriesTimerChannel?: boolean;
     showSongCount?: boolean;

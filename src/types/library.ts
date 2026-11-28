@@ -63,6 +63,8 @@ export interface LibraryViewSettings {
     ViewMode: ViewMode;
     ShowTitle: boolean;
     ShowYear?: boolean;
+    ShowDuration?: boolean;
+    CompactEpisodeCaptions?: boolean;
     Filters?: Filters;
     Alphabet?: string | null;
 }
