@@ -6,6 +6,7 @@ import { MediaType } from '@jellyfin/sdk/lib/generated-client/models/media-type'
 import { PlaybackOrder } from '@jellyfin/sdk/lib/generated-client/models/playback-order';
 import { PlaybackErrorCode } from '@jellyfin/sdk/lib/generated-client/models/playback-error-code';
 import { getMediaInfoApi } from '@jellyfin/sdk/lib/utils/api/media-info-api';
+import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
 import merge from 'lodash-es/merge';
 import Screenfull from 'screenfull';
 
@@ -35,9 +36,28 @@ import { OutboundWebSocketMessageType } from '@jellyfin/sdk/lib/websocket';
 import { MediaError } from 'types/mediaError';
 import { getMediaError } from 'utils/mediaError';
 import { bindSkipSegment } from './skipsegment.ts';
+import { parsePlaybackRate, resolvePlaybackRate, seriesPlaybackRateKey } from './playbackRatePreferences';
 import * as bitrateTest from 'utils/bitrateTest';
 
 const UNLIMITED_ITEMS = -1;
+
+function hasPlaybackRatePreferences(apiClient) {
+    const settings = userSettings.currentSettings;
+    return settings.currentApiClient?.serverId() === apiClient.serverId()
+        && settings.currentUserId === apiClient.getCurrentUserId();
+}
+
+// Apply a rate without recording it as a user-selected series override.
+function applyPlaybackRate(player, rate) {
+    if (rate === undefined || !player.isLocalPlayer || !player.setPlaybackRate) return;
+    const supported = player.getSupportedPlaybackRates?.() || [];
+    if (!supported.some(option => Number(option.id) === rate)) return;
+    try {
+        player.setPlaybackRate(rate);
+    } catch (error) {
+        console.warn('Unable to apply playback speed', error);
+    }
+}
 
 function enableLocalPlaylistManagement(player) {
     if (player.getPlaylist) {
@@ -1802,10 +1822,12 @@ export class PlaybackManager {
 
         function setSrcIntoPlayer(apiClient, player, streamInfo) {
             const playerData = getPlayerData(player);
+            const playbackRate = streamInfo.mediaType === MediaType.Video ? parsePlaybackRate(player.getPlaybackRate?.()) : undefined;
 
             playerData.streamInfo = streamInfo;
 
             return player.play(streamInfo).then(function () {
+                applyPlaybackRate(player, playbackRate);
                 playerData.isChangingStream = false;
                 streamInfo.started = true;
                 streamInfo.ended = false;
@@ -2761,6 +2783,21 @@ export class PlaybackManager {
                     streamInfo.aspectRatio = playOptions.aspectRatio;
                     streamInfo.fullscreen = playOptions.fullscreen;
 
+                    let playbackRate;
+                    if (item.MediaType === MediaType.Video && player.isLocalPlayer && player.setPlaybackRate && !isLiveTv) {
+                        // Prefer the fetched item if the queue entry omitted its series ID.
+                        if (!playedItem.SeriesId && sourceItem?.SeriesId) {
+                            streamInfo.item = { ...playedItem, SeriesId: sourceItem.SeriesId };
+                        }
+                        playbackRate = hasPlaybackRatePreferences(apiClient)
+                            ? await resolvePlaybackRate(streamInfo.item, userSettings.get, async itemId => {
+                                const api = ServerConnections.getApi(item.ServerId);
+                                const response = await getLibraryApi(api).getAncestors({ itemId, userId: apiClient.getCurrentUserId() });
+                                return response.data;
+                            })
+                            : 1;
+                    }
+
                     const playerData = getPlayerData(player);
 
                     playerData.isChangingStream = false;
@@ -2768,6 +2805,7 @@ export class PlaybackManager {
                     playerData.streamInfo = streamInfo;
 
                     return player.play(streamInfo).then(function () {
+                        applyPlaybackRate(player, playbackRate);
                         loading.hide();
                         onPlaybackStartedFn();
                         onPlaybackStarted(player, playOptions, streamInfo, mediaSource);
@@ -4121,8 +4159,19 @@ export class PlaybackManager {
         if (player?.setPlaybackRate) {
             player.setPlaybackRate(value);
 
-            // Save the new playback rate in the browser session, to restore when playing a new video.
-            sessionStorage.setItem('playbackRateSpeed', value);
+            // Remember only an explicitly selected speed for the current series.
+            // Remote players are responsible for their own playback preferences.
+            if (player.isLocalPlayer) {
+                const item = this.currentItem(player);
+                const key = seriesPlaybackRateKey(item);
+                const rate = parsePlaybackRate(value);
+                if (key && rate !== undefined && item.ServerId) {
+                    const apiClient = ServerConnections.getApiClient(item.ServerId);
+                    if (apiClient && hasPlaybackRatePreferences(apiClient)) {
+                        userSettings.set(key, rate.toString());
+                    }
+                }
+            }
         }
     }
 

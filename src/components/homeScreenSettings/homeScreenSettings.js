@@ -18,6 +18,7 @@ import '../../elements/emby-checkbox/emby-checkbox';
 import toast from '../toast/toast';
 import template from './homeScreenSettings.template.html';
 import { LibraryTab } from '../../types/libraryTab.ts';
+import { libraryPlaybackRateKey, parsePlaybackRate, playbackRates } from '../playback/playbackRatePreferences';
 
 const numConfigurableSections = 10;
 
@@ -387,6 +388,16 @@ function getPerLibrarySettingsHtml(item, user, userSettings) {
         html += '</div>';
     }
 
+    if (['movies', 'tvshows', 'homevideos', 'musicvideos', 'mixed'].includes(collectionType)) {
+        const rate = parsePlaybackRate(userSettings.get(libraryPlaybackRateKey(item.Id))) ?? 1;
+        html += '<div class="selectContainer">';
+        html += `<select is="emby-select" class="selectDefaultPlaybackRate" data-folderid="${escapeHtml(item.Id)}" label="${globalize.translate('LabelDefaultPlaybackRate')}">`;
+        html += playbackRates.map(value => `<option value="${value}"${value === rate ? ' selected' : ''}>${value}x</option>`).join('');
+        html += '</select>';
+        html += `<div class="fieldDescription">${globalize.translate('DefaultPlaybackRateHelp')}</div>`;
+        html += '</div>';
+    }
+
     if (html) {
         let prefix = '';
         prefix += '<div class="verticalSection">';
@@ -522,6 +533,13 @@ async function saveUser(context, user, userSettingsInstance, apiClient) {
     for (i = 0, length = selectLandings.length; i < length; i++) {
         const selectLanding = selectLandings[i];
         userSettingsInstance.set(`landing-${selectLanding.getAttribute('data-folderid')}`, selectLanding.value);
+    }
+
+    for (const select of context.querySelectorAll('.selectDefaultPlaybackRate')) {
+        const rate = parsePlaybackRate(select.value);
+        if (rate !== undefined) {
+            userSettingsInstance.set(libraryPlaybackRateKey(select.getAttribute('data-folderid')), rate.toString());
+        }
     }
 
     await apiClient.updateUserConfiguration(user.Id, user.Configuration);

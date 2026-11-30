@@ -26,6 +26,9 @@ across its media library while retaining the existing episode-image option:
   including after browser storage is cleared or on another device.
 - Offer per-library Episodes grid options for a thumbnail duration badge and
   compact captions (channel plus publish date, then clean video title).
+- Offer a server-stored default video playback speed for each library, with
+  the last manually selected speed for each series (including YouTube channels)
+  overriding it. Unconfigured libraries use 1x.
 - Keep the rest of Jellyfin Web unchanged and preserve existing settings.
 
 ## Implementation
@@ -57,6 +60,13 @@ across its media library while retaining the existing episode-image option:
   badge while desktop hover controls are visible and keep mobile controls clear.
   Parse only a leading YYYY-MM-DD title prefix (optionally preceded by a
   season/episode code); fall back to PremiereDate and never mutate metadata.
+- Add default speed selectors to the existing per-library Home preferences.
+  Store library and series rates using the per-user server display preferences.
+  Resolve the containing collection folder via item ancestors independently of
+  the navigation path. Apply the series override, library default, then 1x
+  before reporting new local video playback. Only explicit speed selection
+  stores a series override; stream changes preserve the active rate. Remove
+  the global session speed restoration. Native/remote players are unaffected.
 - Node.js 24, npm 11+, `npm ci`, `npm run build:check`, and
   `npm run build:production` are only required to build the frontend.
   There are no Node/npm runtime dependencies.
